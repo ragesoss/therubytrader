@@ -1,4 +1,4 @@
-import { Interface, portrait, theWindow } from './interface.js';
+import { Interface, portrait, slipped, theWindow } from './interface.js';
 import { h, swap, rich } from '../utilities/dom.js';
 import { icon } from './icons.js';
 import { sound } from '../utilities/sound.js';
@@ -39,6 +39,7 @@ export class AtMarket extends Interface {
   build() {
     const { town } = this;
     browse(town);
+    this.since = performance.now();
     this.heading = h('h1', { id: `${this.id}-heading` }, rich(`You're in the ${town.name} market.`));
     this.status = h('p.status', { role: 'status' }, town.news ? rich(town.news) : 'What would you like to buy, or sell?');
     this.leads = h('ol.options.leads');
@@ -101,7 +102,7 @@ export class AtMarket extends Interface {
     const canSell = mostSellable(this.town, good).most > 0;
     const button = (side, able) => h('button.trade', {
       type: 'button', tabindex: '-1', class: `${side}${able ? '' : ' unable'}`, 'aria-label': `${capitalize(side)} ${good}`,
-      onclick: event => { event.stopPropagation(); this.side = side; this.select(this.stops.findIndex(stop => stop.good === good), { quietly: true }); this.trade(); }
+      onclick: event => { event.stopPropagation(); if (slipped(event, this.since)) return; this.side = side; this.select(this.stops.findIndex(stop => stop.good === good), { quietly: true }); this.trade(); }
     }, capitalize(side));
     swap(row,
       h('th.good', { scope: 'row' }, icon(good), h('span', {}, capitalize(good)), GOODS[good].illegal && h('i.illegal', { title: 'The watch is looking for these' }, 'illegal')),

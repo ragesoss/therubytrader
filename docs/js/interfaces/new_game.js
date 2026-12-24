@@ -117,7 +117,7 @@ export class WhichIsle extends Interface {
     this.input = h('input.isle-input', { type: 'text', maxlength: 28, placeholder: 'or type a name', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Raise the isle with this name' });
     this.words.append(h('form.isle-form', { onsubmit: event => { event.preventDefault(); const name = this.input.value.trim().toLowerCase(); if (name) this.look(name); } }, this.input, h('button.small-button', { type: 'submit' }, 'Raise it')));
     this.offer([
-      { key: 'go', label: 'This one', run: () => this.finish(this.world) },
+      { key: 'go', label: 'This one', run: async () => { await this.looking; if (this.world) this.finish(this.world); } },
       { key: 'other', label: 'Show me another', run: () => this.look(nameAnIsle(this.random)) },
       { key: 'first', label: 'The first isle', note: 'Where the traders of 2019 made landfall.', run: () => this.look(FIRST_ISLE) },
       { label: 'Back', run: () => this.finish(null) }
@@ -127,23 +127,26 @@ export class WhichIsle extends Interface {
 
   opened() { super.opened(); this.look(this.name); }
 
-  async look(name) {
-    if (this.looking) return;
-    this.looking = true;
-    this.name = name;
+  look(name) {
+    this.looking ||= this.raise(name)
+      .catch(() => this.say(`You can't make out ${name} through the fog. Your connection may have dropped. Try again, or try another.`))
+      .finally(() => { this.looking = null; this.sheet.classList.remove('raising'); });
+    return this.looking;
+  }
+
+  async raise(name) {
     this.sheet.classList.add('raising');
     this.say(`${capitalize(name)} rises out of the sea…`);
     await new Promise(resolve => setTimeout(resolve, 60));
-    this.world = await raise(name);
-    const canvas = await sketch(this.world);
-    const { towns, island } = this.world;
+    const world = await raise(name);
+    const canvas = await sketch(world);
+    const { towns, island } = world;
+    this.world = world;
     swap(this.sheet, canvas, h('p.caption', {}, name === FIRST_ISLE ? 'The First Isle' : name.replace(/\b[a-z]/g, letter => letter.toUpperCase())));
-    this.sheet.classList.remove('raising');
     const home = towns.Flossvale;
     const pin = h('i.pin', { title: 'Flossvale', style: { left: `${home.x / 40.96}%`, top: `${home.y / 40.96}%` } });
     this.sheet.append(pin);
     this.say(`Seventy towns, and ${commaList(lieOfTheLand(island))} between them. You'd start from Flossvale, ${BIOMES[home.biome].place === 'the riverbank' ? 'on the river' : `in ${BIOMES[home.biome].place}`.replace('in the coast', 'on the coast').replace('in the lakeshore', 'on the lakeshore')}.`);
-    this.looking = false;
   }
 
   back() { this.finish(null); }

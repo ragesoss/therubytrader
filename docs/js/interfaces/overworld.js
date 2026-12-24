@@ -111,7 +111,8 @@ export class Overworld extends Interface {
 
   /** A town in the list is only looked at when you press it. Setting off is another matter. */
   button(option, i) {
-    return h('button.option', { type: 'button', onclick: () => { this.select(i, { quietly: true }); this.show(); }, ondblclick: () => this.go(), onfocus: () => this.select(i, { quietly: true }) },
+    let clicks = 0; // on this one: half of a double-click might have been on something else
+    return h('button.option', { type: 'button', onclick: () => { clicks += 1; this.select(i, { quietly: true }); this.show(); }, ondblclick: () => { if (clicks > 1) this.go(); }, onfocus: () => this.select(i, { quietly: true }) },
       h('span.label', {}, option.label), h('span.note', {}, option.note));
   }
 

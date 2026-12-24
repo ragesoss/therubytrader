@@ -7,7 +7,11 @@ import { FIRST_ISLE } from '../concepts/namesakes.js';
 
 const at = path => new URL(`../../media/isle/${path}`, import.meta.url).href;
 
-const fetchFirst = async () => new Uint8Array(await (await fetch(at('biomes.rle'))).arrayBuffer());
+async function fetchFirst() {
+  const response = await fetch(at('biomes.rle'));
+  if (!response.ok) throw new Error(`The first isle isn't there: ${response.status}`);
+  return new Uint8Array(await response.arrayBuffer());
+}
 
 export const raise = name => findWorld(name, fetchFirst);
 

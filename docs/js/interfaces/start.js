@@ -8,6 +8,12 @@ import { plural } from '../utilities/words.js';
 const SHELF = 3; // how many saved games to show before asking
 
 export class Start extends Interface {
+  /** @param trouble what went wrong the last time you tried to get in, if something did */
+  constructor(trouble = null) {
+    super();
+    this.trouble = trouble;
+  }
+
   get kind() { return 'start'; }
 
   get scene() { return 'title'; }
@@ -17,7 +23,7 @@ export class Start extends Interface {
   build() {
     const element = super.build();
     swap(this.heading, h('span.the', {}, 'The'), h('span.ruby', {}, 'Ruby'), ' ', h('span.trader', {}, 'Trader'), icon('rubies'));
-    this.say('Welcome to The Ruby Trader! Choose your fate:');
+    this.say(this.trouble && { text: this.trouble, kind: 'bad' }, 'Welcome to The Ruby Trader! Choose your fate:');
     this.ask(null);
     this.picture();
     this.setOptions();

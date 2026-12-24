@@ -37,8 +37,8 @@ export class Encounter extends Interface {
     this.foeLife = h('span');
     this.stage = h('div.stage', { class: this.figure.classList.contains('flush') ? 'flush' : '' }, this.figure);
     this.picture(this.stage, h('figcaption.foe-life', {}, h('span.bar', {}, this.foeBar), this.foeLife));
-    for (const line of this.said) this.write(line, 'bad');
     if (!journey.adventurer.experience[foe.key]) this.write(kind.about, 'quiet');
+    for (const line of this.said) this.write(line, 'bad');
     this.drawLives();
     this.setOptions();
     return element;
@@ -46,6 +46,7 @@ export class Encounter extends Interface {
 
   opened() {
     super.opened();
+    while (this.overfull()) this.log.firstChild.remove();
     sound.music('battle');
     sound.play(voice(this.fight.kind, 'attack'), { volume: 0.7 });
     const shot = this.fight.opening();
@@ -76,9 +77,17 @@ export class Encounter extends Interface {
     theWindow.hud.update();
   }
 
+  /** Keep to the space there is until it's over, so that "Fight" stays under your finger. */
   write(text, kind = '') {
-    this.log.append(h('li', { class: kind }, text));
-    while (this.log.children.length > 4) this.log.firstChild.remove();
+    const { log, fight } = this;
+    log.append(h('li', { class: kind }, text));
+    log.classList.toggle('over', Boolean(fight.over));
+    while (log.children.length > 4 || this.overfull()) log.firstChild.remove();
+  }
+
+  overfull() {
+    const { firstChild, lastChild, clientHeight } = this.log;
+    return !this.fight.over && firstChild !== lastChild && lastChild.offsetTop + lastChild.offsetHeight - firstChild.offsetTop > clientHeight + 1;
   }
 
   setOptions() {
@@ -133,7 +142,11 @@ export class Encounter extends Interface {
     this.write(result.text, result.hurt && !result.hit ? 'bad' : fight.over && fight.over !== 'dead' ? 'good' : '');
     if (result.aftermath) this.write(result.aftermath, 'good');
     this.drawLives();
-    if (fight.over) { this.finishUp(); return; }
+    if (fight.over) {
+      this.finishUp();
+      await wait(Math.max(pace, 90) * 1.5); // or you might be gone before you've seen what it had
+      return;
+    }
     if (pace) await wait(pace * 0.6);
     this.setOptions();
     this.focus();

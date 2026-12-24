@@ -31,12 +31,19 @@ import { plural } from './utilities/words.js';
 
 /** @returns what to say first, or null for somebody who's been here before */
 async function chooseYourFate() {
+  let trouble = null;
   for (;;) {
     setJourney(null);
     theWindow.hud.forget();
-    const fate = await theWindow.show(new Start());
-    const started = fate.load ? await resume(fate.load) : await begin(fate.mode);
-    if (started) return started.greeting;
+    const fate = await theWindow.show(new Start(trouble));
+    trouble = null;
+    try {
+      const started = fate.load ? await resume(fate.load) : await begin(fate.mode);
+      if (started) return started.greeting;
+    } catch (error) {
+      console.error(error);
+      trouble = 'You can\'t find the isle in this fog. Your connection may have dropped. Nothing is lost, so try again in a moment.';
+    }
   }
 }
 
@@ -83,6 +90,8 @@ async function resume(id) {
 async function makeReady(loading) {
   setNames([...Object.keys(journey.towns), ...Object.keys(journey.dungeons)]);
   await mapView(text => loading.report(text));
+  // You'll want these before long, wherever you are by then.
+  Promise.all([import('./interfaces/journal.js'), import('./interfaces/menu.js')]).catch(() => {});
 }
 
 // ---- In town ----

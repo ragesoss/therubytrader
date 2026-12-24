@@ -3,6 +3,10 @@ import { sound } from '../utilities/sound.js';
 import { theWindow } from './window.js';
 
 let count = 0;
+let pressed = null; // the last option clicked on, wherever it was
+
+/** Did the second half of a double-click land on something that wasn't there for the first? */
+export const slipped = (event, since) => event.detail > 1 && performance.now() - since < 300;
 
 /**
  * Words and options on the left, a picture on the right. Everything in the
@@ -49,6 +53,7 @@ export class Interface {
   offer(options, { keep = false } = {}) {
     const last = keep ? this.options[this.selected]?.key : null;
     this.options = options.filter(Boolean);
+    this.offered = performance.now();
     swap(this.list, this.options.map((option, i) => h('li', {}, this.button(option, i), option.aside)));
     const found = last ? this.options.findIndex(option => option.key === last) : -1;
     this.selected = Math.max(0, found);
@@ -59,7 +64,13 @@ export class Interface {
     return h('button.option', {
       type: 'button', class: [option.lead && 'lead', option.unable && 'unable'].filter(Boolean).join(' '),
       'aria-disabled': option.unable ? 'true' : null,
-      onclick: () => { this.select(i, { quietly: true }); this.choose(); },
+      onclick: event => {
+        const slip = option.label !== pressed && slipped(event, this.offered);
+        pressed = option.label;
+        if (slip) return;
+        this.select(i, { quietly: true });
+        this.choose();
+      },
       onpointerenter: event => { if (event.pointerType === 'mouse') this.select(i, { quietly: true }); },
       onfocus: () => this.select(i, { quietly: true })
     }, h('span.label', {}, option.icon, option.label), (option.unable || option.note) && h('span.note', {}, option.unable || option.note));

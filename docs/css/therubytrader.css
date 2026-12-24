@@ -384,7 +384,8 @@ main > .at-market.interface { grid-template-columns: minmax(0, 47rem) minmax(15r
 /* ---- trouble ---- */
 
 .tally { font: 500 1.14rem/1.4 var(--sans); color: #fff; }
-.log { min-height: 6.9rem; max-width: 36rem; }
+.log { --room: 8rem; height: var(--room); max-width: 36rem; overflow: hidden; }
+.log.over { height: auto; min-height: var(--room); }
 .log li { padding: .12rem 0; color: #ddd6e6; animation: arrive .2s ease-out; }
 .log li:not(:last-child) { opacity: .62; }
 .log li:has(+ li.good:last-child) { opacity: 1; }
@@ -549,6 +550,7 @@ ul.wonders p { margin: .1rem 0 .4rem; font-size: 1.04rem; }
 /* ---- middling windows ---- */
 
 @media (min-width: 861px) and (max-width: 1180px) {
+  .tally { min-height: 2.8em; }
   main > .interface:not(.map-screen) { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
   main > .at-market.interface { grid-template-columns: minmax(0, 47rem) minmax(18rem, 21rem); }
 }
@@ -595,7 +597,8 @@ ul.wonders p { margin: .1rem 0 .4rem; font-size: 1.04rem; }
   .foe-life .bar { width: 7rem; }
   .encounter .picture { height: 27dvh; }
   .encounter .option { padding-top: .36rem; padding-bottom: .36rem; }
-  .log { min-height: 3.1rem; }
+  .tally { min-height: 2.8em; }
+  .log { --room: 5.8rem; }
   .float { right: 30%; top: 26%; font-size: 2.8rem; }
   .float.hurt, .float.healed { right: 8%; top: -2.4rem; }
   .faces { gap: .4rem; margin: 1rem 0 .2rem; }
