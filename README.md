@@ -22,7 +22,7 @@ The arrow keys and Enter will do for everything. So will a mouse, or a finger. Y
 | | Ruby, 2019 | Browser |
 | --- | --- | --- |
 | The isle | One map from Red Blob Games, with [another for every game](https://github.com/ragesoss/therubytrader/commit/1115cf5) just begun | A new isle raised from any name you type, with rivers, roads and sea lanes. The 2019 map is in there too, as "the first isle" |
-| Towns | 70, each named after a plant | The same 70, with festivals, famines, gossip, notices and outfitters |
+| Towns | 70, nearly all named after plants and fungi | The same 70, with festivals, famines, gossip, notices and outfitters |
 | Goods | 8, with supply, demand and weight | 12. Prices drift, news moves them, and the journal remembers every one you've seen or heard |
 | Foes | 13, in five biomes | 50, in twenty biomes. Beating the same kind again still makes you better at it |
 | Fighting | Fight or run | Fight, run, talk, or throw it your lunch. All four skills count for something |
