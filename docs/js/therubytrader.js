@@ -183,9 +183,9 @@ async function survive(fight, where, staging) {
 
 async function die(foe, where) {
   const end = new TheEnd(foe, where);
+  if (journey.mode === 'hardcore') layToRest(end.epitaph); // now, or closing the window would be a way out
   const next = await theWindow.show(end);
-  if (journey.mode === 'hardcore') layToRest(end.epitaph);
-  else if (!wakeUp() || next === 'title') journey.over = 'left';
+  if (journey.over !== 'dead' && (!wakeUp() || next === 'title')) journey.over = 'left';
 }
 
 /** Get to the gates of wherever you were going. */

@@ -19,8 +19,7 @@ export class TheEnd extends Interface {
   /** @param where e.g. "42 leagues from Abies" */
   constructor(foe, where) {
     super();
-    this.foe = foe;
-    this.where = where;
+    this.epitaph = `Killed by ${FOES[foe.key].name}, ${where}.`;
     this.scene = 'battlefield';
     this.dark = true;
   }
@@ -30,8 +29,6 @@ export class TheEnd extends Interface {
   build() {
     const element = super.build();
     const { adventurer, day, mode } = journey;
-    const by = FOES[this.foe.key].name;
-    this.epitaph = `Killed by ${by}, ${this.where}.`;
     this.head('You have died!');
     this.say(luck.sample(FAREWELLS));
     this.ask(null);
