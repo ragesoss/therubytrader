@@ -1,0 +1,9 @@
+{
+  "name": "therubytrader",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8000 --directory docs",
+    "test": "node --test test/*.test.js"
+  }
+}
