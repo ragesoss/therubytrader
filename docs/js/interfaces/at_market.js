@@ -8,7 +8,7 @@ import { pricesFor, versusUsual } from '../state/ledger.js';
 import { BIOMES } from '../concepts/biome.js';
 import { GOODS, GOOD_KEYS, MONEY, isMany } from '../concepts/goods.js';
 import { questsShowing } from '../concepts/wonders.js';
-import { buy, sell, sellRabbits, mostBuyable, mostSellable } from '../actions/market_actions.js';
+import { browse, buy, sell, sellRabbits, mostBuyable, mostSellable } from '../actions/market_actions.js';
 import { townsInReach } from '../actions/travel_actions.js';
 import { number, capitalize } from '../utilities/words.js';
 
@@ -38,6 +38,7 @@ export class AtMarket extends Interface {
 
   build() {
     const { town } = this;
+    browse(town);
     this.heading = h('h1', { id: `${this.id}-heading` }, rich(`You're in the ${town.name} market.`));
     this.status = h('p.status', { role: 'status' }, town.news ? rich(town.news) : 'What would you like to buy, or sell?');
     this.leads = h('ol.options.leads');

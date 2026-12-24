@@ -1,4 +1,4 @@
-import { journey, luck, tell } from '../state/state.js';
+import { journey, luck } from '../state/state.js';
 import { MONEY, GOODS } from './goods.js';
 import { BLADES } from './gear.js';
 import { passDays } from '../state/calendar.js';
@@ -31,7 +31,7 @@ export const WONDER_KEYS = Object.keys(WONDERS).filter(key => key !== 'albatross
 export function gain(key, details = true) {
   journey.adventurer.wonders[key] = details;
   delete journey.quests[key];
-  journey.tally.wonders = (journey.tally.wonders || 0) + 1;
+  if (WONDER_KEYS.includes(key)) journey.tally.wonders = (journey.tally.wonders || 0) + 1;
 }
 
 /** The chance has gone, here. It may come up again somewhere else. */
@@ -39,21 +39,23 @@ function moveOn(key) {
   const quest = journey.quests[key];
   const towns = Object.values(journey.towns).filter(town => town.name !== quest.place && QUESTS[key].suits(town));
   if (towns.length) quest.place = luck.sample(towns).name;
-  quest.stage = 'start';
   quest.showing = false;
   quest.heard = false;
+  quest.met = false;
 }
 
 const rubies = () => journey.adventurer.goods.rubies;
 
 // Each of these waits in one town. `chance` is how often it shows itself on a
-// visit; hearing a rumour about it makes sure of it. `open` is what you see on
-// the menu, and `begin` what happens when you go over.
+// visit; hearing a rumour about it, or having been before, makes sure of it.
+// `open` is what you see on the menu, `begin` what happens when you go over, and
+// `note` what you write down if you'll have to come back.
 export const QUESTS = {
   bad_penny: {
     where: 'market', chance: 0.25, suits: () => true,
     open: 'Talk with a man who whispers that he has a "bad penny".',
     rumour: place => `"There's a man in the ${place} market whispering about a penny," says the barber. "Don't. Well. Don't, unless you've the rubies."`,
+    note: place => `A man in the ${place} market wants two rubies for a bad penny.`,
     begin: () => (rubies() >= 2 ? {
       portrait: 'snake_oil',
       text: 'You follow the man to an alley, and he makes you an offer: two rubies for the (allegedly) rare and wondrous "Bad Penny".',
@@ -103,6 +105,7 @@ export const QUESTS = {
     where: 'market', chance: 0.4, suits: town => town.population < 3000,
     open: 'Talk to the boy selling a pig in a bag.',
     rumour: place => `"My cousin bought a pig in a bag in ${place}," says a man with scratches on his face. He won't say anything else about it.`,
+    note: place => `A boy in ${place} has a pig in a bag, for 40 ${MONEY}. The pig said "meow".`,
     begin: () => {
       const { adventurer } = journey;
       const price = 40;
@@ -126,6 +129,7 @@ export const QUESTS = {
     where: 'town', chance: 0.35, suits: town => town.population <= 800,
     open: 'Talk to the farmer with a goose under one arm.',
     rumour: place => `They say there's a farmer near ${place} who hasn't done a day's work in years. "Just sits there looking at the goose."`,
+    note: place => `A farmer in ${place} will part with a goose for 480 ${MONEY}, if you take it away soon.`,
     begin: () => {
       const { adventurer } = journey;
       const price = 480;
@@ -148,6 +152,7 @@ export const QUESTS = {
     where: 'market', chance: 0.4, suits: town => ['tropical_rain_forest', 'tropical_seasonal_forest', 'temperate_deciduous_forest', 'temperate_rain_forest', 'river'].includes(town.biome),
     open: 'Listen to the bird seller\'s smallest bird.',
     rumour: place => `"A little bird told me," says the washerwoman, and it turns out that she means it. "From ${place}. There's a woman there sells them."`,
+    note: place => `The bird seller in ${place} wants 150 ${MONEY} for the smallest bird, and some peace.`,
     begin: () => {
       const { adventurer } = journey;
       const price = 150;
@@ -170,6 +175,7 @@ export const QUESTS = {
     where: 'town', chance: 0.35, suits: town => town.population > 1500,
     open: 'Call on a retired orator.',
     rumour: place => `They say the great orator of ${place} hasn't said a word in ten years. "Had a silver tongue, she did. Keeps it in a case now."`,
+    note: place => `The orator in ${place} will swap her silver tongue for 6 silver.`,
     begin: () => {
       const { adventurer } = journey;
       const price = 6;
@@ -192,6 +198,7 @@ export const QUESTS = {
     where: 'town', chance: 0.35, suits: town => GOODS.hide.cheap.includes(town.biome),
     open: 'Ask the tanner why he\'s shaking his head at you.',
     rumour: place => `"You want a thicker skin, you do," someone tells you. "There's a tanner in ${place} who does them."`,
+    note: place => `The tanner in ${place} could give you a thicker skin. It takes 12 hides, and a week.`,
     begin: () => {
       const { adventurer } = journey;
       const hides = 12;
@@ -215,6 +222,7 @@ export const QUESTS = {
     where: 'market', chance: 0.4, suits: town => ['grassland', 'shrubland', 'temperate_deciduous_forest', 'river', 'temperate_desert'].includes(town.biome),
     open: 'Look at the two rabbits in a basket.',
     rumour: place => `"Don't mention rabbits to them in ${place}," you're told. "They've only just got it down to two."`,
+    note: place => `There are two rabbits for sale in ${place}, for 2 ${MONEY}. There were two when you left.`,
     begin: () => ({
       portrait: 'merchant',
       text: `"Two rabbits," says the stallholder. "Two ${MONEY}. Just the two." He seems in a hurry. "Definitely, at the moment, two."`,
@@ -233,6 +241,7 @@ export const QUESTS = {
     where: 'town', chance: 0.4, suits: town => GOODS.wheat.dear.includes(town.biome) || town.population > 500,
     open: 'Find out why the baker is crying.',
     rumour: place => `There's no bread to be had in ${place}. "The baker's got no flour," says a carter. "Whoever sorts that out will never want for a bun."`,
+    note: place => `The baker in ${place} needs 26 wheat, and would owe you a favour.`,
     begin: () => {
       const { adventurer } = journey;
       const wheat = 26;
@@ -242,7 +251,7 @@ export const QUESTS = {
         choices: [
           { label: `Give him ${wheat} wheat`, needs: () => (adventurer.goods.wheat >= wheat ? null : `You don't have ${wheat} wheat.`), run: () => {
             adventurer.unload('wheat', wheat);
-            gain('bakers_dozen');
+            gain('bakers_dozen', {});
             return { good: true, sound: 'chest', text: 'He writes something on a card and stamps it with a bun. "Show them that," he says. "Any market. Tell them a dozen is thirteen, and that I said so."' };
           } },
           { label: 'Wish him luck', run: () => ({ text: 'He wishes you luck too, in a floury sort of way.' }) }
@@ -255,6 +264,7 @@ export const QUESTS = {
     where: 'town', chance: 1, suits: town => ['mountain', 'temperate_deciduous_forest', 'taiga', 'shrubland', 'tundra'].includes(town.biome) && town.population < 3000,
     open: 'Have a go at the sword in the stone.',
     rumour: place => `"There's a sword stuck in a stone in ${place}," says a boy. "My brother had a go. My uncle had a go. The goat had a go."`,
+    note: place => `There's a sword in a stone in ${place}, waiting for a better swordfighter.`,
     begin: () => {
       const strength = journey.adventurer.skill('swordfighting') + luck.between(0, 2);
       return {
@@ -283,6 +293,7 @@ export const QUESTS = {
     where: 'market', chance: 0.3, suits: town => town.population > 800,
     open: 'Hear out the cobbler about his "seven-league boots".',
     rumour: place => `"Seven-league boots!" says a woman with sore feet. "In ${place}! I didn't read the label. You should read the label."`,
+    note: place => `The cobbler in ${place} wants a ruby for the seven-league boots.`,
     begin: () => ({
       portrait: 'hermit',
       text: '"Seven-league boots," says the cobbler. "A ruby the pair. They\'ll make any journey seven leagues shorter." He is careful about how he says it. "Exactly seven."',
@@ -323,6 +334,19 @@ export function wakeQuests(town) {
   }
 }
 
+/** That's your chance gone for today. If it's still to be had, you know where. */
+export function leaveQuest(key, town) {
+  const quest = journey.quests[key];
+  if (!quest || quest.place !== town.name) return; // it's yours, or it has moved on
+  quest.showing = key === 'stone_sword'; // the stone isn't going anywhere
+  quest.heard = true;
+  quest.met = true;
+}
+
+/** What you know of the wonders you haven't got yet. */
+export const leads = () => Object.entries(journey.quests).filter(([, quest]) => quest.heard)
+  .map(([key, { place, met }]) => (met && QUESTS[key].note ? QUESTS[key].note(place) : QUESTS[key].rumour(place)));
+
 export function questsShowing(where, town) {
   return Object.entries(journey.quests)
     .filter(([key, state]) => state.place === town.name && state.showing && QUESTS[key].where === where)
@@ -333,5 +357,5 @@ export function cutOpenGoose() {
   const { adventurer } = journey;
   delete adventurer.wonders.golden_goose;
   adventurer.stow('food', 4);
-  tell('Inside the goose is a goose. It was a very ordinary goose, all the way through. You have four food.', 'bad');
+  return 'Inside the goose is a goose. It was a very ordinary goose, all the way through. You have four food.';
 }

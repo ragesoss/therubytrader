@@ -1,9 +1,9 @@
 import { success, failure } from './action.js';
 import { journey, luck, tell } from '../state/state.js';
 import { save } from '../state/saves.js';
-import { noteMarket } from '../state/ledger.js';
 import { passDays } from '../state/calendar.js';
 import { townsInReach } from './travel_actions.js';
+import { browse } from './market_actions.js';
 import { postErrands, settleErrands } from '../concepts/errands.js';
 import { wakeQuests } from '../concepts/wonders.js';
 import { lookAround } from '../concepts/quests/ascend.js';
@@ -24,8 +24,7 @@ export function arrive(town) {
   town.visited = journey.day;
   town.talks = 0;
   journey.path.push([town.name, journey.day]);
-  town.market.refresh();
-  noteMarket(town);
+  browse(town);
   lookAround(town);
   wakeQuests(town);
   for (const text of settleErrands(town)) tell(text, 'good');

@@ -2,12 +2,12 @@ import { portrait, theWindow } from './interface.js';
 import { h, swap, rich } from '../utilities/dom.js';
 import { icon } from './icons.js';
 import { sound } from '../utilities/sound.js';
-import { journey, takeNews } from '../state/state.js';
+import { journey } from '../state/state.js';
 import { known, versusUsual } from '../state/ledger.js';
 import { GOODS, GOOD_KEYS, MONEY, count } from '../concepts/goods.js';
 import { SKILLS, SKILL_NOTES, MAX_SKILL, practiceFor } from '../concepts/skills.js';
 import { FOES, FOE_KEYS, isBoss } from '../concepts/foes.js';
-import { WONDERS, WONDER_KEYS, cutOpenGoose } from '../concepts/wonders.js';
+import { WONDERS, WONDER_KEYS, cutOpenGoose, leads } from '../concepts/wonders.js';
 import { COMPANIONS } from '../concepts/companions.js';
 import { LADDERS, KIT } from '../concepts/gear.js';
 import { RUBIES_NEEDED, suspects, describeClue } from '../concepts/quests/ascend.js';
@@ -139,6 +139,7 @@ export class Journal {
 
   wonders() {
     const { wonders } = journey.adventurer;
+    const rumoured = leads();
     const keys = WONDER_KEYS.map(key => (key === 'albatross' && wonders.albatross_cursed ? 'albatross_cursed' : key));
     return [
       h('p', {}, 'Rare and wondrous things, each of them exactly what it says it is.'),
@@ -147,9 +148,10 @@ export class Journal {
         const { name, about } = WONDERS[key];
         const more = key === 'cat' ? ` ${mine.lives === 2 ? 'Both are left.' : mine.lives === 1 ? 'One is left.' : 'It has lent you both of them. It\'s just a cat now.'}` : key === 'two_rabbits' ? ` You now have ${mine.count}.` : '';
         return h('li', {}, h('span.niche', {}, icon(key)), h('span', {}, h('b', {}, name), h('p', {}, about + more),
-          key === 'golden_goose' && this.sure('Look inside', 'You promised yourself', () => { cutOpenGoose(); sound.play('knife'); const [news] = takeNews(); swap(this.body, h('p', {}, news.text)); theWindow.hud.update(); })));
+          key === 'golden_goose' && this.sure('Look inside', 'You promised yourself', () => { swap(this.body, h('p', {}, cutOpenGoose())); sound.play('knife'); theWindow.hud.update(); })));
       })),
-      h('div.lineup', { role: 'img', 'aria-label': `${inWords(keys.filter(key => !wonders[key]).length)} more to find` }, keys.filter(key => !wonders[key]).map(() => h('span.niche', {}, '?')))
+      h('div.lineup', { role: 'img', 'aria-label': `${inWords(keys.filter(key => !wonders[key]).length)} more to find` }, keys.filter(key => !wonders[key]).map(() => h('span.niche', {}, '?'))),
+      rumoured.length > 0 && [h('h3', {}, 'Worth a visit'), h('ul.rumours', {}, rumoured.map(text => h('li', {}, rich(text))))]
     ];
   }
 

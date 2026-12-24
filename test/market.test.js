@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { start } from './helpers.js';
 import { GOODS, GOOD_KEYS } from '../docs/js/concepts/goods.js';
-import { buy, sell, mostBuyable, mostSellable } from '../docs/js/actions/market_actions.js';
+import { browse, buy, sell, mostBuyable, mostSellable } from '../docs/js/actions/market_actions.js';
+import { known } from '../docs/js/state/ledger.js';
 import { passDays } from '../docs/js/state/calendar.js';
 
 const open = town => { town.market.refresh(); return town; };
@@ -63,6 +64,55 @@ test('a town can only buy what it has the money for', () => {
   assert.equal(sold.n, most);
   assert.ok(town.purse >= 0);
   assert.ok(journey.adventurer.goods.spice > 0);
+});
+
+test('the stalls fill up again while you stay in town, and you notice', () => {
+  const journey = start();
+  journey.adventurer.money = 50000;
+  journey.adventurer.gear.carrier = 'wagon';
+  const town = journey.towns.Flossvale;
+  browse(town);
+  buy(town, 'wheat', Infinity);
+  town.purse = 0;
+  assert.equal(town.stock.wheat, 0);
+  browse(town);
+  assert.equal(town.stock.wheat, 0, 'not on the same day, though');
+  passDays(10);
+  browse(town);
+  assert.ok(town.stock.wheat > 0);
+  assert.ok(town.purse > 0);
+  assert.deepEqual(known('Flossvale', 'wheat'), { price: town.market.price('wheat'), day: 11, heard: false, age: 0 });
+});
+
+test('a dozen is thirteen, however you get to twelve', () => {
+  const journey = start();
+  const { adventurer } = journey;
+  adventurer.money = 50000;
+  adventurer.wonders.bakers_dozen = {};
+  const town = open(journey.towns.Flossvale);
+  town.stock.wheat = 100;
+  for (let i = 0; i < 11; i++) buy(town, 'wheat', 1);
+  assert.equal(adventurer.goods.wheat, 11);
+  assert.match(buy(town, 'wheat', 1).text, /1 wheat for nothing/);
+  assert.equal(adventurer.goods.wheat, 13);
+  assert.equal(town.stock.wheat, 87);
+  // If they've run out, they owe you.
+  buy(town, 'wheat', Infinity);
+  assert.equal(adventurer.goods.wheat, 100);
+  town.stock.wheat = 50;
+  buy(town, 'wheat', 1);
+  assert.equal(adventurer.goods.wheat, 101 + Math.floor(88 / 12));
+  buy(town, 'silver', 12);
+  assert.equal(adventurer.goods.silver % 13 === 0 && adventurer.goods.silver > 0, false, 'silver isn\'t humble');
+});
+
+test('however you spend it, the bad penny comes back', () => {
+  const { adventurer } = start();
+  adventurer.wonders.bad_penny = true;
+  adventurer.pay(10);
+  assert.equal(adventurer.money, 91);
+  adventurer.pay(0);
+  assert.equal(adventurer.money, 91);
 });
 
 test('it is possible to make a living', () => {

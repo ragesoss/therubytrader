@@ -11,7 +11,7 @@ import { known, versusUsual } from '../state/ledger.js';
 import { GOOD_KEYS, MONEY } from '../concepts/goods.js';
 import { suspects } from '../concepts/quests/ascend.js';
 import { describe } from '../concepts/errands.js';
-import { placeNow, townsInReach, waysTo } from '../actions/travel_actions.js';
+import { overlandFrom, placeNow, townsInReach, waysTo } from '../actions/travel_actions.js';
 import { along } from '../utilities/paths.js';
 import { capitalize, days, number, plural } from '../utilities/words.js';
 
@@ -38,7 +38,7 @@ export class Overworld extends Interface {
     this.good = Overworld.good || null;
     this.near = new Map(townsInReach().map(entry => [entry.town, entry.cost]));
     const { range } = journey.adventurer;
-    this.reach = world.reach(this.from, range);
+    this.reach = overlandFrom(this.from);
     for (const dungeon of Object.values(journey.dungeons)) {
       const cost = this.reach.costTo(dungeon);
       if (dungeon.known && dungeon !== this.from && cost <= range) this.near.set(dungeon, cost);
@@ -87,7 +87,7 @@ export class Overworld extends Interface {
 
   resized() { this.placeCursor(); this.inset(); this.map.fit(); }
 
-  /** Which way is quickest, counting the fare as a last resort. */
+  /** How soon you could be there, whichever way you go. */
   time(place) {
     const { land, sea } = this.waysTo(place);
     return Math.min(land?.days ?? Infinity, sea?.days ?? Infinity);

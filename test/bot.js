@@ -188,7 +188,6 @@ export class Bot {
     const good = options.filter(choice => !choice.odds || choice.odds() > 0.55);
     const outcome = luck.sample(good.length ? good : options).run();
     if (outcome.days) leg.delay(outcome.days);
-    if (outcome.skip) leg.skip(outcome.skip);
     if (outcome.fight) return this.encounter(town_foe(outcome.fight));
     return true;
   }

@@ -30,7 +30,7 @@ const BOUNTIES = {
 export function postErrands(town, routes) {
   if (town.board && journey.day - town.board.day < 7) return;
   const errands = [];
-  const most = town.population > 3000 ? 3 : town.population > 500 ? 3 : 2;
+  const most = town.population > 500 ? 3 : 2;
   const n = luck.between(journey.day < 3 ? 2 : 0, most);
   for (let i = 0; i < n && routes.length; i++) {
     const errand = compose(town, routes);

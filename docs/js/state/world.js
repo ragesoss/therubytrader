@@ -19,11 +19,11 @@ export class World {
   }
 
   /** Everywhere within reach of a place, by land or by sea. Kept, because it's slow to work out. */
-  reach(place, limit, bySea = false) {
-    const key = `${place.name}/${bySea ? 'sea' : Math.ceil(limit / 50)}`;
+  reach(place, limit, { bySea = false, wayfinder = false } = {}) {
+    const key = `${place.name}/${bySea ? 'sea' : `${Math.ceil(limit / 50)}${wayfinder ? '+' : ''}`}`;
     if (!this.reaches.has(key)) {
       if (this.reaches.size > 24) this.reaches.delete(this.reaches.keys().next().value);
-      this.reaches.set(key, new Reach(this.island, place.x, place.y, { limit: bySea ? SEA_RANGE : limit, bySea }));
+      this.reaches.set(key, new Reach(this.island, place.x, place.y, { limit: bySea ? SEA_RANGE : limit, bySea, wayfinder }));
     }
     return this.reaches.get(key);
   }

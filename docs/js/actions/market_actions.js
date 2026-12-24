@@ -3,9 +3,16 @@ import { journey, luck, tell } from '../state/state.js';
 import { GOODS, MONEY, count } from '../concepts/goods.js';
 import { gain } from '../concepts/wonders.js';
 import { carried } from '../concepts/errands.js';
+import { noteMarket } from '../state/ledger.js';
 import { number } from '../utilities/words.js';
 
 const HUMBLE = ['food', 'wheat', 'salt', 'wine', 'cloth'];
+
+/** Look over the stalls. They fill up a little every night, and so does your journal. */
+export function browse(town) {
+  town.market.refresh();
+  noteMarket(town);
+}
 
 /** The most you could buy, and what's stopping you buying more. */
 export function mostBuyable(town, good) {
@@ -51,10 +58,12 @@ export function buy(town, good, wanted = 1) {
   market.lean(good, n);
   journey.tally.bought = (journey.tally.bought || 0) + n;
   let extra = '';
-  if (adventurer.has('bad_penny')) adventurer.getPaid(1);
   if (adventurer.has('bakers_dozen') && HUMBLE.includes(good)) {
-    const free = Math.min(Math.floor(n / 12), town.stock[good], roomFor(good));
+    const card = adventurer.wonders.bakers_dozen; // stamped once for each one you buy
+    card[good] = (card[good] || 0) + n;
+    const free = Math.min(Math.floor(card[good] / 12), town.stock[good], roomFor(good));
     if (free > 0) {
+      card[good] -= free * 12;
       adventurer.stow(good, free, 0);
       town.stock[good] -= free;
       extra = ` A dozen is thirteen: ${count(good, free)} for nothing.`;

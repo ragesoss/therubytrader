@@ -98,6 +98,75 @@ test('every road ends where it says it does', () => {
   assert.ok(now.day >= day + way.days);
 });
 
+test('a short cut gets you there sooner', () => {
+  const longest = () => {
+    const now = start({ dice: 'short cut' });
+    now.adventurer.life = now.adventurer.maxLife = 1e6;
+    const ways = townsInReach().map(({ town }) => waysTo(town)).map(({ land, sea }) => land || sea);
+    return [now, ways.sort((a, b) => b.days - a.days)[0]];
+  };
+  const [, { days }] = longest();
+  assert.ok(days >= 3);
+  for (const share of [0, 0.3]) {
+    const [now, way] = longest();
+    const leg = new Leg(way);
+    const saved = leg.skip(share);
+    assert.equal(saved, Math.round(days * share));
+    while (leg.goOn().kind !== 'arrived');
+    assert.equal(now.day, 1 + days - saved);
+    assert.equal(way.from.visited, 1);
+  }
+});
+
+test('to a wayfinder, marsh and jungle and desert are nothing much', () => {
+  const now = start({ dice: 'wayfinder' });
+  now.adventurer.skills.survival = COMPANIONS.varanus.skills.survival;
+  let easier = 0;
+  for (const town of Object.values(now.towns)) {
+    now.at = town.name;
+    now.adventurer.companions = [];
+    const alone = new Map(townsInReach().map(entry => [entry.town, entry.land]));
+    now.adventurer.companions = ['varanus'];
+    for (const { town: other, land } of townsInReach()) {
+      const before = alone.get(other) ?? Infinity;
+      if (land === before) continue;
+      assert.ok(land < before, `${town.name} to ${other.name} got harder`);
+      easier += 1;
+    }
+  }
+  assert.ok(easier > 20, `only ${easier} ways got easier`);
+});
+
+test('notices come down once it\'s too late', () => {
+  const now = start({ dice: 'notices' });
+  const { Flossvale: town } = now.towns;
+  while (!town.board?.errands.length) { town.board = null; postErrands(town, townsInReach()); }
+  const last = Math.max(...town.board.errands.map(errand => errand.due));
+  while (now.day < last - 1) {
+    passDays(1);
+    assert.ok(town.board.errands.length > 0);
+    assert.ok(town.board.errands.every(errand => errand.due > now.day));
+  }
+  passDays(1);
+  assert.equal(town.board.errands.length, 0);
+});
+
+test('if nothing can be saved, you hear about it once', () => {
+  const now = start({ dice: 'no room' });
+  now.news.length = 0;
+  const told = [];
+  for (let i = 0; i < 3; i++) { assert.equal(save(), false); told.push(...now.news.splice(0)); }
+  assert.ok(told.length <= 1);
+  globalThis.localStorage = { setItem() {}, getItem: () => null, removeItem() {}, key: () => null, length: 0 };
+  assert.equal(save(), true);
+  globalThis.localStorage.setItem = () => { throw new Error('QuotaExceededError'); };
+  for (let i = 0; i < 3; i++) assert.equal(save(), false);
+  assert.equal(now.news.length, 1);
+  assertReadable(assert, now.news[0].text, 'warning');
+  delete globalThis.localStorage;
+  assert.ok(savedJourneys().some(saved => saved.id === now.id), 'but it is remembered until the page closes');
+});
+
 test('there is honest work, and it pays', () => {
   const kinds = new Set();
   for (const name of Object.keys(isle().towns).slice(0, 14)) {

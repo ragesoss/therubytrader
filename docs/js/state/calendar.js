@@ -2,7 +2,7 @@ import { journey, luck, tell } from './state.js';
 import { Market } from '../concepts/market.js';
 import { begin } from '../concepts/events.js';
 import { COMPANIONS } from '../concepts/companions.js';
-import { MONEY, count } from '../concepts/goods.js';
+import { MONEY } from '../concepts/goods.js';
 
 const EVENT_CHANCE = 1 / 62; // for each quiet town, each day
 
@@ -18,6 +18,7 @@ function passDay() {
     Market.settleTrades(town);
     if (town.event && day > town.event.until) town.event = null;
     else if (!town.event && luck.chance(EVENT_CHANCE)) town.event = begin(town, day, luck);
+    if (town.board) town.board.errands = town.board.errands.filter(errand => errand.due > day);
   }
   adventurer.suspicion = Math.max(0, adventurer.suspicion - 0.1);
   payWages(adventurer);
@@ -76,5 +77,3 @@ function feedWonders(adventurer) {
     if (eaten && rabbits.count >= 21) tell('The rabbits have been at your stores.', 'bad');
   }
 }
-
-export const lootList = loot => Object.entries(loot).filter(([, n]) => n > 0).map(([good, n]) => count(good, n));

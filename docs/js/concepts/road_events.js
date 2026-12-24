@@ -6,11 +6,11 @@ import { gain } from './wonders.js';
 import { nextClue } from './quests/ascend.js';
 import { noteHearsay } from '../state/ledger.js';
 import { clamp } from '../utilities/noise.js';
-import { plural } from '../utilities/words.js';
+import { days } from '../utilities/words.js';
 
 // Things that happen between towns. Each returns a scene to play: some text,
 // a picture, and choices whose `run` says what came of it. An outcome can
-// also cost time (`days`), start a fight (`fight`) or shorten the road (`skip`).
+// also cost time (`days`) or start a fight (`fight`).
 
 const me = () => journey.adventurer;
 
@@ -64,9 +64,15 @@ export const ROAD_EVENTS = {
     scene: leg.scene,
     text: 'The road forks. One way is long and has a hedge. The other is marked SHORT CUT, on a sign that somebody has hung around the neck of a skeleton.',
     choices: [
-      risky('Take the short cut', 'survival', 2, () => (attempt('survival', 2)
-        ? { good: true, skip: 0.3, text: 'It really is a short cut. You feel a little sorry for the skeleton, who must have been unlucky.' }
-        : (me().hurt(Math.min(me().life - 1, 3)), { days: 1, text: 'It is a very thorough introduction to brambles. By evening you are back at the skeleton, who seems to be smiling. You have lost a day, and 3 life.' }))),
+      risky('Take the short cut', 'survival', 2, () => {
+        if (attempt('survival', 2)) {
+          const saved = leg.skip(0.3);
+          return { good: true, text: `It really is a short cut${saved ? `, and it saves you ${saved === 1 ? 'a day' : days(saved)}` : ''}. You feel a little sorry for the skeleton, who must have been unlucky.` };
+        }
+        const loss = Math.min(me().life - 1, 3);
+        me().hurt(loss);
+        return { days: 1, text: `It is a very thorough introduction to brambles. By evening you are back at the skeleton, who seems to be smiling. You have lost a day, and ${loss} life.` };
+      }),
       { label: 'Take the long way', run: () => ({ text: 'It\'s a nice hedge.' }) }
     ]
   }) },
@@ -553,5 +559,3 @@ export function happen(leg) {
   }
   return null;
 }
-
-export const daysLost = n => (n ? ` (${plural(n, 'day')})` : '');

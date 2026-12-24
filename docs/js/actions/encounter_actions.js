@@ -1,7 +1,7 @@
 import { success, failure } from './action.js';
 import { journey, luck, tell } from '../state/state.js';
 import { FOES, isBoss } from '../concepts/foes.js';
-import { GOODS, MONEY, count } from '../concepts/goods.js';
+import { MONEY, count } from '../concepts/goods.js';
 import { gain } from '../concepts/wonders.js';
 import { clamp } from '../utilities/noise.js';
 import { capitalize, commaList } from '../utilities/words.js';
@@ -212,7 +212,7 @@ export class Fight {
       const kept = Math.min(n, hero.roomFor(good));
       if (kept > 0) { hero.stow(good, kept); found.push(count(good, kept)); }
     }
-    const body = kind.boss ? `You defeated ${kind.the}!` : `You defeated ${kind.the}!`;
+    const body = `You defeated ${kind.the}!`;
     text.push(found.length ? `${body} Your foe had ${commaList(found)}.` : `${body} Your foe had nothing at all.`);
     const before = hero.advantageVersus(foe.key);
     hero.experience[foe.key] = (hero.experience[foe.key] || 0) + 1;
@@ -244,5 +244,3 @@ export class Fight {
     if (me().practise(skill, points)) tell(`Your ${skill} is now ${me().skills[skill]}.`, 'good');
   }
 }
-
-export const lootValue = foe => foe.copper + Object.entries(foe.loot).reduce((sum, [good, n]) => sum + GOODS[good].price * n, 0);

@@ -19,6 +19,7 @@ import { load, save } from './state/saves.js';
 import { beginJourney, reviveDungeons } from './state/journey.js';
 import { wakeUp, layToRest, enterTheHall } from './state/endings.js';
 import { FOES, meet } from './concepts/foes.js';
+import { leaveQuest } from './concepts/wonders.js';
 import { Fight } from './actions/encounter_actions.js';
 import { Delve } from './actions/dungeon_actions.js';
 import { Leg, placeNow } from './actions/travel_actions.js';
@@ -94,10 +95,10 @@ async function inTown(town, { greeting = null, arriving = false } = {}) {
     switch (go) {
       case 'market': {
         const next = await theWindow.show(new AtMarket(town));
-        if (next.quest) await adventure(next.quest);
+        if (next.quest) await adventure(next.quest, town);
         break;
       }
-      case 'quest': await adventure(quest); break;
+      case 'quest': await adventure(quest, town); break;
       case 'outfitter': await theWindow.show(new AtOutfitter(town)); break;
       case 'board': await theWindow.show(new NoticeBoard(town)); break;
       case 'guest': await talkTo(guestScene(town)); break;
@@ -124,12 +125,10 @@ async function talkTo(scene) {
 }
 
 /** Something remarkable. It only shows itself once a visit. */
-async function adventure(quest) {
-  const state = journey.quests[quest.key];
-  const outcome = await talkTo(quest.begin());
-  if (state && journey.quests[quest.key]) state.showing = quest.key === 'stone_sword';
+async function adventure(quest, town) {
+  await talkTo(quest.begin());
+  leaveQuest(quest.key, town);
   save();
-  return outcome;
 }
 
 // ---- On the road ----
@@ -153,7 +152,6 @@ async function travel(way) {
     }
     const outcome = await Conversation.play({ scene: leg.scene, ...stop.scene }, { goOn: `Continue the journey to ${leg.to.name}.` });
     if (outcome.days) leg.delay(outcome.days);
-    if (outcome.skip) leg.skip(outcome.skip);
     if (outcome.fight && !await onTheRoad(meet(outcome.fight, luck), leg)) return false;
   }
   return reach(way.to, leg);

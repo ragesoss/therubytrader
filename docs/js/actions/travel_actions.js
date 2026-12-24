@@ -14,15 +14,20 @@ const HAPPENING_CHANCE = 0.0155;
 
 export const fareFor = leagues => Math.round(6 + leagues / 14);
 
+/** Everywhere you could walk to from here, and how hard going it would be. */
+export const overlandFrom = from => world.reach(from, journey.adventurer.range, { wayfinder: journey.adventurer.travelsWith('varanus') });
+
+const voyageFrom = from => world.reach(from, SEA_RANGE, { bySea: true });
+
 /** How you'd get there from here: { land, sea }, either of which might not be possible. */
 export function waysTo(destination, from = placeNow()) {
   const { adventurer } = journey;
   const ways = {};
-  const overland = world.reach(from, adventurer.range);
+  const overland = overlandFrom(from);
   const cost = overland.costTo(destination);
   if (cost <= adventurer.range) ways.land = plan(from, destination, overland, cost, false);
   if (from.harbour && destination.harbour) {
-    const voyage = world.reach(from, SEA_RANGE, true);
+    const voyage = voyageFrom(from);
     const seaCost = voyage.costTo(destination);
     if (seaCost < Infinity) ways.sea = plan(from, destination, voyage, seaCost, true);
   }
@@ -34,8 +39,7 @@ function plan(from, to, reach, cost, bySea) {
   const path = reach.pathTo(from, to);
   let leagues = lengthOf(path);
   if (adventurer.has('boots') && !bySea) leagues = Math.max(1, leagues - 7);
-  let speed = bySea ? LEAGUES_A_DAY_AT_SEA * (adventurer.has('albatross') ? 1.4 : adventurer.has('albatross_cursed') ? 0.8 : 1) : LEAGUES_A_DAY * adventurer.speed;
-  if (!bySea && adventurer.travelsWith('varanus')) speed *= 1.15;
+  const speed = bySea ? LEAGUES_A_DAY_AT_SEA * (adventurer.has('albatross') ? 1.4 : adventurer.has('albatross_cursed') ? 0.8 : 1) : LEAGUES_A_DAY * adventurer.speed;
   const days = Math.max(1, Math.round(cost / speed));
   const fare = bySea ? fareFor(leagues) : 0;
   // Nobody is ever stranded: if you can't pay, there's always a deck to scrub.
@@ -50,8 +54,8 @@ export const placeNow = () => journey.towns[journey.at] || journey.dungeons[jour
 export function townsInReach() {
   const from = placeNow();
   const { adventurer } = journey;
-  const overland = world.reach(from, adventurer.range);
-  const voyage = from.harbour ? world.reach(from, SEA_RANGE, true) : null;
+  const overland = overlandFrom(from);
+  const voyage = from.harbour ? voyageFrom(from) : null;
   return Object.values(journey.towns).filter(town => town !== from).map(town => {
     const land = overland.costTo(town);
     const sea = voyage && town.harbour ? voyage.costTo(town) : Infinity;
@@ -64,6 +68,7 @@ export class Leg {
   constructor(way) {
     Object.assign(this, way);
     this.total = lengthOf(this.path);
+    this.pace = this.days / this.total;
     this.gone = 0;
     this.daysGone = 0;
     this.clock = 0;
@@ -71,6 +76,7 @@ export class Leg {
     this.bounty = bountyOn(this.from.name, this.to.name) || null;
     this.bountyAt = this.bounty ? this.total * luck.float(0.3, 0.75) : Infinity;
     if (this.fare) journey.adventurer.pay(this.fare);
+    if (this.from.population) this.from.visited = journey.day;
     journey.tally.leagues = (journey.tally.leagues || 0) + this.leagues;
   }
 
@@ -98,7 +104,7 @@ export class Leg {
     const weary = 1 / (1 + this.stopped * 0.7); // so one trip doesn't have everything in it
     while (this.gone < this.total) {
       this.gone = Math.min(this.total, this.gone + STRIDE);
-      this.clock += this.days * STRIDE / this.total;
+      this.clock += this.pace * STRIDE;
       while (this.clock >= 1 && this.daysGone < this.days) { this.clock -= 1; this.wait(1); }
       if (this.gone >= this.bountyAt) {
         this.bountyAt = Infinity;
@@ -139,7 +145,13 @@ export class Leg {
 
   delay(n) { passDays(n); }
 
-  skip(share) { this.gone = Math.min(this.total - 1, this.gone + (this.total - this.gone) * share); }
+  /** A short cut. @returns {number} how many days it saves */
+  skip(share) {
+    const saved = Math.round((this.days - this.daysGone) * share);
+    this.gone = Math.min(this.total - 1, this.gone + (this.total - this.gone) * share);
+    this.days -= saved;
+    return saved;
+  }
 }
 
 export function describeWay(way) {

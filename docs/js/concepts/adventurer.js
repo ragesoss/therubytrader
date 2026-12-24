@@ -83,7 +83,11 @@ export class Adventurer {
 
   canAfford(cost) { return this.money >= cost; }
 
-  pay(cost) { this.money -= cost; }
+  /** However you spend it, the bad penny turns up again. */
+  pay(cost) {
+    this.money -= cost;
+    if (cost > 0 && this.has('bad_penny')) this.money += 1;
+  }
 
   getPaid(amount) { this.money += amount; }
 
@@ -102,8 +106,6 @@ export class Adventurer {
   }
 
   get spareCapacity() { return Math.max(0, this.capacity - this.weight); }
-
-  get encumbered() { return this.weight > this.capacity; }
 
   /** @param {number} cost what each one cost, or 0 if you came by it some other way */
   stow(good, n, cost = 0) {

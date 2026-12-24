@@ -36,7 +36,7 @@ for (const name of ['rosales', 'poales']) {
     for (const at of queue) {
       const from = world.towns[at];
       const land = world.reach(from, 550);
-      const sea = from.harbour ? world.reach(from, 1100, true) : null;
+      const sea = from.harbour ? world.reach(from, 1100, { bySea: true }) : null;
       for (const town of Object.values(world.towns)) {
         if (seen.has(town.name)) continue;
         if (land.costTo(town) <= 550 || (sea && town.harbour && sea.costTo(town) < Infinity)) { seen.add(town.name); queue.push(town.name); }

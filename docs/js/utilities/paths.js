@@ -2,6 +2,9 @@ import { GRID, CELL, Heap } from './island.js';
 import { BIOMES, BIOME_KEYS, B, isSea } from '../concepts/biome.js';
 
 const COST = BIOME_KEYS.map(key => BIOMES[key].cost);
+// To somebody who knows the way, these are no worse than crossing a field.
+const WILDS = ['marsh', 'subtropical_desert', 'tropical_rain_forest', 'tropical_seasonal_forest'];
+const COST_TO_A_WAYFINDER = BIOME_KEYS.map(key => BIOMES[WILDS.includes(key) ? 'grassland' : key].cost);
 const STEPS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]];
 
 export const LEAGUES_A_DAY = 100;
@@ -9,8 +12,8 @@ export const LEAGUES_A_DAY_AT_SEA = 170;
 
 /** Everywhere you could get to from one spot, how hard it would be, and which way to go. */
 export class Reach {
-  /** @param {{bySea?: boolean, limit: number}} options  limit is in leagues of easy going */
-  constructor(island, x, y, { limit, bySea = false }) {
+  /** @param {{bySea?: boolean, wayfinder?: boolean, limit: number}} options  limit is in leagues of easy going */
+  constructor(island, x, y, { limit, bySea = false, wayfinder = false }) {
     this.bySea = bySea;
     this.limit = limit;
     this.island = island;
@@ -18,6 +21,7 @@ export class Reach {
     this.back = new Int32Array(GRID * GRID).fill(-1);
     const { cost, back } = this;
     const { grid } = island;
+    const going = wayfinder ? COST_TO_A_WAYFINDER : COST;
     const heap = new Heap(cost);
     const start = bySea ? nearestSea(grid, x, y) : cellAt(x, y);
     this.start = start;
@@ -37,7 +41,7 @@ export class Reach {
         if (ni < 0 || nj < 0 || ni >= GRID || nj >= GRID) continue;
         const n = nj * GRID + ni;
         if (settled[n] || isSea(grid[n]) !== bySea) continue;
-        const reached = cost[c] + CELL * length * (COST[grid[c]] + COST[grid[n]]) / 2;
+        const reached = cost[c] + CELL * length * (going[grid[c]] + going[grid[n]]) / 2;
         if (reached < cost[n] && reached <= limit) {
           cost[n] = reached;
           back[n] = c;

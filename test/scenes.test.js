@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { start, exists, assertReadable } from './helpers.js';
-import { QUESTS, WONDERS, WONDER_KEYS, FOUND_ON_THE_ROAD } from '../docs/js/concepts/wonders.js';
+import { QUESTS, WONDERS, WONDER_KEYS, FOUND_ON_THE_ROAD, gain, leads, leaveQuest, questsShowing, wakeQuests } from '../docs/js/concepts/wonders.js';
 import { ROAD_EVENTS } from '../docs/js/concepts/road_events.js';
 import { EVENTS, begin, describeHere, describeFrom } from '../docs/js/concepts/events.js';
 import { COMPANIONS } from '../docs/js/concepts/companions.js';
@@ -71,7 +71,7 @@ for (const [key, event] of Object.entries(ROAD_EVENTS)) {
   test(`on the road: ${key.replaceAll('_', ' ')}`, () => {
     for (const biome of event.biomes || (event.sea ? ['ocean'] : ['grassland', 'marsh'])) {
       const scene = event.sea ? 'ocean' : 'grassland';
-      const tried = playOut(key, () => event.begin({ biome, scene, bySea: Boolean(event.sea) }));
+      const tried = playOut(key, () => event.begin({ biome, scene, bySea: Boolean(event.sea), skip: () => luck.between(0, 2) }));
       assert.ok(tried.size > 0);
       break;
     }
@@ -89,6 +89,39 @@ for (const [key, quest] of Object.entries(QUESTS)) {
     assert.ok(quest.suits(journeyNow.towns[journeyNow.quests[key].place]), `${key} was put somewhere odd`);
   });
 }
+
+test('somebody you have met will still be there when you come back', () => {
+  for (const [key, quest] of Object.entries(QUESTS)) {
+    for (let i = 0; i < 6; i++) {
+      const now = start({ dice: `again ${key} ${i}` });
+      now.adventurer.money = 5000;
+      const town = now.towns[now.quests[key].place];
+      const showing = () => questsShowing(quest.where, town).some(entry => entry.key === key);
+      while (!showing()) wakeQuests(town);
+      assert.deepEqual(leads(), []);
+      const { choices = [] } = quest.begin();
+      if (i < choices.length && !choices[i].needs?.()) choices[i].run();
+      leaveQuest(key, town);
+      const state = now.quests[key];
+      if (!state) { assert.ok(now.adventurer.has(key)); assert.deepEqual(leads(), []); continue; }
+      if (state.place !== town.name) { assert.deepEqual(leads(), [], `${key} left a note after moving on`); continue; }
+      assert.equal(showing(), key === 'stone_sword', 'once a visit');
+      wakeQuests(town);
+      assert.ok(showing(), `${key} had gone`);
+      assert.equal(leads().length, 1);
+      assertReadable(assert, leads()[0], key);
+      if (quest.note) assert.equal(leads()[0], quest.note(town.name));
+    }
+  }
+});
+
+test('a curse is not a wonder', () => {
+  const now = start();
+  gain('albatross_cursed');
+  assert.equal(now.tally.wonders || 0, 0);
+  gain('albatross');
+  assert.equal(now.tally.wonders, 1);
+});
 
 test('every wonder can be come by', () => {
   assert.deepEqual([...Object.keys(QUESTS), ...FOUND_ON_THE_ROAD].sort(), WONDER_KEYS.slice().sort());

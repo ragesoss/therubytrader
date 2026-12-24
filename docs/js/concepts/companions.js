@@ -34,7 +34,7 @@ export const COMPANIONS = {
   },
   varanus: {
     name: 'Varanus', trade: 'wayfinder', wage: 8, fee: 120, skills: { survival: 7, stealth: 3, swordfighting: 3, streetwise: 1 },
-    quirk: 'Finds the way through marsh, jungle and desert, and gets there sooner.',
+    quirk: 'Crosses marsh, jungle and desert as if they were a lawn, and so do you.',
     pitch: '"There is always a path. It is only that some of them are underwater."'
   },
   cervus: {
